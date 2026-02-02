@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hunger Games - Geographical Features</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Roboto+Condensed:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+
+    * {
+      font-family: 'Roboto Condensed', sans-serif;
+    }
+
+    .arena-title {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.1em;
+    }
+
+    .tribute-health {
+      position: relative;
+      height: 20px;
+      background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
+      border: 2px solid #FFD700;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .health-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00ff00 0%, #00cc00 50%, #ffff00 100%);
+      transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+    }
+
+    .card-container {
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      transition: transform 0.7s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      transform-style: preserve-3d;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-front,
+    .card-back {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% {
+        box-shadow: 0 0 20px rgba(255, 215, 0, 0.4), inset 0 0 20px rgba(255, 215, 0, 0.2);
+      }
+      50% {
+        box-shadow: 0 0 40px rgba(255, 215, 0, 0.8), inset 0 0 30px rgba(255, 215, 0, 0.4);
+      }
+    }
+
+    @keyframes slide-down {
+      from {
+        transform: translateY(-30px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes explosion {
+      0% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.1);
+      }
+      100% {
+        transform: scale(0.3);
+        opacity: 0;
+      }
+    }
+
+    @keyframes shake-hard {
+      0%, 100% {
+        transform: translateX(0);
+      }
+      10% {
+        transform: translateX(-8px);
+      }
+      20% {
+        transform: translateX(8px);
+      }
+      30% {
+        transform: translateX(-8px);
+      }
+      40% {
+        transform: translateX(8px);
+      }
+      50% {
+        transform: translateX(-4px);
+      }
+      60% {
+        transform: translateX(4px);
+      }
+      70% {
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes victory-glow {
+      0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.5));
+      }
+      50% {
+        transform: scale(1.05);
+        filter: drop-shadow(0 0 20px rgba(255, 215, 0, 1));
+      }
+    }
+
+    @keyframes blood-splatter {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(0);
+        opacity: 0;
+      }
+    }
+
+    .card-glow {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+
+    .slide-down {
+      animation: slide-down 0.5s ease-out;
+    }
+
+    .shake {
+      animation: shake-hard 0.6s ease-in-out;
+    }
+
+    .victory-shine {
+      animation: victory-glow 1.5s ease-in-out infinite;
+    }
+
+    .explosion-particle {
+      animation: explosion 0.6s ease-out forwards;
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .blood-splatter {
+      animation: blood-splatter 0.8s ease-out forwards;
+      position: fixed;
+      font-size: 2rem;
+      pointer-events: none;
+    }
+
+    .btn-arena {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.05em;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+
+    .btn-arena:hover {
+      transform: scale(1.05);
+      text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+    }
+
+    .btn-arena:active {
+      transform: scale(0.95);
+    }
+
+    .danger-zone {
+      animation: pulse-glow 1s ease-in-out infinite;
+    }
+
+    .info-panel {
+      backdrop-filter: blur(10px);
+      background: rgba(0, 0, 0, 0.6);
+      border: 2px solid #FFD700;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-black overflow-auto">
+  <div id="app" class="h-full w-full flex flex-col items-center justify-center p-4 min-h-screen bg-gradient-to-b from-gray-900 via-black to-gray-950"><!-- Background -->
+   <div class="fixed inset-0 opacity-30 pointer-events-none" style="background-image: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><defs><pattern id=%22grid%22 width=%2210%22 height=%2210%22 patternUnits=%22userSpaceOnUse%22><path d=%22M 10 0 L 0 0 0 10%22 fill=%22none%22 stroke=%22%23FFD700%22 stroke-width=%220.5%22 opacity=%220.3%22/></pattern></defs><rect width=%22100%22 height=%22100%22 fill=%22%23000000%22/><rect width=%22100%22 height=%22100%22 fill=%22url(%23grid)%22/></svg>'); background-size: 100px 100px;">
+   </div><!-- Header -->
+   <div class="w-full max-w-2xl mb-4 relative z-10 slide-down">
+    <div class="text-center mb-3">
+     <h1 id="arena-title" class="arena-title text-4xl md:text-5xl text-yellow-400 mb-1 drop-shadow-lg" style="text-shadow: 3px 3px 0px #000, 6px 6px 0px rgba(0,0,0,0.5);">THE ARENA</h1>
+     <p class="text-yellow-500 text-xs tracking-widest font-bold">GEOGRAPHICAL TRIBUTE</p>
+    </div><!-- Tribute Name -->
+    <div class="text-center mb-4">
+     <p id="tribute-name" class="text-yellow-300 text-lg font-bold drop-shadow-lg">TRIBUTE: YOUR NAME</p>
+    </div>
+   </div><!-- Stats Bar -->
+   <div class="w-full max-w-2xl mb-4 relative z-10">
+    <div class="info-panel p-4 rounded-lg">
+     <div class="grid grid-cols-3 gap-4"><!-- Health -->
+      <div>
+       <p class="text-yellow-400 text-xs font-bold uppercase tracking-wider mb-2">Health</p>
+       <div class="tribute-health">
+        <div id="health-fill" class="health-fill" style="width: 100%"></div>
+       </div>
+       <p id="health-text" class="text-yellow-300 text-xs mt-1 font-bold">100/100</p>
+      </div><!-- Score -->
+      <div class="text-center">
+       <p class="text-yellow-400 text-xs font-bold uppercase tracking-wider mb-2">Score</p>
+       <p id="score-display" class="text-yellow-300 text-3xl font-bold">0</p>
+       <p class="text-yellow-500 text-xs mt-1">Points</p>
+      </div><!-- Progress -->
+      <div>
+       <p class="text-yellow-400 text-xs font-bold uppercase tracking-wider mb-2">Progress</p>
+       <p id="progress-text" class="text-yellow-300 text-2xl font-bold">1/15</p>
+       <p class="text-yellow-500 text-xs mt-1">Cards</p>
+      </div>
+     </div>
+    </div>
+   </div><!-- Card Challenge -->
+   <div class="w-full max-w-2xl mb-6 relative z-10">
+    <div class="info-panel p-3 mb-3 rounded-lg">
+     <p class="text-yellow-300 text-center text-sm font-bold">⚔️ IDENTIFY THE GEOGRAPHICAL FEATURE ⚔️</p>
+    </div>
+    <div class="card-container h-80 md:h-96" id="card" onclick="flipCard()">
+     <div id="card-inner" class="card-inner"><!-- Front - Definition -->
+      <div class="card-front card-glow bg-gradient-to-br from-red-900 via-black to-yellow-900 border-4 border-yellow-400 rounded-xl p-6 md:p-8">
+       <div class="text-6xl mb-4">
+        🗻
+       </div>
+       <h2 id="card-definition" class="text-2xl md:text-4xl font-bold text-yellow-300 text-center mb-4 leading-tight">A very steep rock face or cliff, often found on mountains</h2>
+       <p class="text-yellow-400 text-sm text-center font-semibold animate-pulse">TAP TO REVEAL THE ANSWER</p>
+      </div><!-- Back - Answer -->
+      <div class="card-back bg-gradient-to-br from-yellow-800 via-yellow-900 to-red-900 border-4 border-yellow-400 rounded-xl p-6 md:p-8">
+       <div class="text-6xl mb-4">
+        🗻
+       </div>
+       <h2 id="card-term" class="text-3xl md:text-5xl font-bold text-yellow-200 text-center mb-2">CLIFF</h2>
+       <p id="card-pronunciation" class="text-yellow-300 text-center text-sm mb-6 font-semibold italic">/klɪf/</p>
+       <div class="bg-black/40 p-3 rounded text-yellow-100 text-xs text-center">
+        <p id="card-hint" class="text-yellow-300">A steep rock face</p>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div><!-- Answer Buttons -->
+   <div id="answer-section" class="w-full max-w-2xl mb-6 opacity-0 transition-opacity duration-300 relative z-10">
+    <div class="grid grid-cols-2 gap-3 mb-4"><button onclick="handleAnswer(false)" class="btn-arena bg-red-700 hover:bg-red-600 border-2 border-red-500 text-yellow-300 py-3 px-4 rounded-lg shadow-lg text-sm md:text-base"> ✗ WRONG </button> <button onclick="handleAnswer(true)" class="btn-arena bg-green-700 hover:bg-green-600 border-2 border-green-500 text-yellow-300 py-3 px-4 rounded-lg shadow-lg text-sm md:text-base"> ✓ CORRECT </button>
+    </div>
+   </div><!-- Navigation -->
+   <div class="w-full max-w-2xl flex gap-3 justify-center mb-6 relative z-10"><button onclick="prevCard()" class="btn-arena bg-gray-700 hover:bg-gray-600 border-2 border-yellow-400 text-yellow-300 py-2 px-4 rounded text-sm"> ← PREV </button> <button id="hint-btn" onclick="showHint()" class="btn-arena bg-blue-800 hover:bg-blue-700 border-2 border-blue-500 text-yellow-300 py-2 px-4 rounded text-sm"> 💡 HINT </button> <button onclick="nextCard()" class="btn-arena bg-gray-700 hover:bg-gray-600 border-2 border-yellow-400 text-yellow-300 py-2 px-4 rounded text-sm"> NEXT → </button>
+   </div><!-- Hint Display -->
+   <div id="hint-display" class="hidden w-full max-w-2xl mb-4 bg-blue-950 border-2 border-blue-500 p-4 rounded-lg text-center relative z-10">
+    <p class="text-blue-200 font-bold text-sm">💡 <span id="hint-text">Hint text</span></p>
+   </div><!-- Victory/Defeat Modal -->
+   <div id="game-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-gradient-to-b from-gray-900 to-black border-4 border-yellow-400 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl">
+     <div id="modal-icon" class="text-7xl mb-4">
+      🏆
+     </div>
+     <h2 id="modal-title" class="arena-title text-4xl text-yellow-300 mb-2">VICTORY</h2>
+     <p id="modal-message" class="text-yellow-200 mb-6 font-bold text-sm">You survived the arena!</p>
+     <div class="bg-black/50 border-2 border-yellow-400 rounded-lg p-4 mb-6">
+      <p class="text-yellow-400 text-xs font-bold uppercase mb-3">Final Stats</p>
+      <div class="text-left space-y-2">
+       <div class="flex justify-between"><span class="text-yellow-300">Final Score:</span> <span id="final-score-modal" class="text-yellow-400 font-bold">0</span>
+       </div>
+       <div class="flex justify-between"><span class="text-yellow-300">Accuracy:</span> <span id="accuracy-modal" class="text-yellow-400 font-bold">0%</span>
+       </div>
+       <div class="flex justify-between"><span class="text-yellow-300">Cards Mastered:</span> <span id="mastered-modal" class="text-yellow-400 font-bold">0/15</span>
+       </div>
+      </div>
+     </div><button onclick="restartGame()" class="btn-arena bg-gradient-to-r from-red-700 to-yellow-700 hover:from-red-600 hover:to-yellow-600 border-2 border-yellow-400 text-yellow-100 py-3 px-6 rounded-lg w-full font-bold text-lg"> START NEW GAME </button>
+    </div>
+   </div><!-- Danger Warning -->
+   <div id="danger-warning" class="hidden fixed top-4 right-4 bg-red-900 border-2 border-red-500 text-red-200 px-4 py-2 rounded-lg font-bold text-sm z-50 danger-zone">
+    ⚠️ LOW HEALTH
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      arena_title: "THE ARENA",
+      tribute_name: "YOUR NAME",
+      primary_color: "#FFD700",
+      secondary_color: "#DC143C",
+      accent_color: "#00FF00",
+      text_color: "#FFFF00",
+      font_family: "Bebas Neue"
+    };
+
+    let config = { ...defaultConfig };
+
+    // Flashcards - Accidentes Geográficos B1
+    const flashcards = [
+      {
+        term: "CLIFF",
+        pronunciation: "/klɪf/",
+        definition: "A very steep rock face or cliff, often found on mountains",
+        hint: "Think of a vertical drop of rock",
+        emoji: "🗻"
+      },
+      {
+        term: "VALLEY",
+        pronunciation: "/ˈvæli/",
+        definition: "A low area of land between hills or mountains",
+        hint: "The opposite of a mountain - lower than surrounding land",
+        emoji: "🏜️"
+      },
+      {
+        term: "PLATEAU",
+        pronunciation: "/pləˈtoʊ/",
+        definition: "A large flat area of land that is higher than the surrounding area",
+        hint: "Like a table-top mountain with flat land on top",
+        emoji: "📍"
+      },
+      {
+        term: "GORGE",
+        pronunciation: "/ɡɔːrdʒ/",
+        definition: "A narrow valley with steep rocky walls, often with a river flowing through",
+        hint: "A very narrow, deep canyon",
+        emoji: "⛰️"
+      },
+      {
+        term: "RIDGE",
+        pronunciation: "/rɪdʒ/",
+        definition: "A long narrow raised strip of land, especially the top line of a mountain",
+        hint: "The line at the top of a mountain connecting peaks",
+        emoji: "⛰️"
+      },
+      {
+        term: "DELTA",
+        pronunciation: "/ˈdeltə/",
+        definition: "A triangular area of land formed by river deposits at the mouth where a river enters the sea",
+        hint: "Looks like the Greek letter Δ (delta) where rivers meet the ocean",
+        emoji: "🌊"
+      },
+      {
+        term: "ESTUARY",
+        pronunciation: "/ˈestʃueri/",
+        definition: "A wide mouth of a river where it meets the sea, mixing salt and fresh water",
+        hint: "Where a river meets and mixes with the ocean",
+        emoji: "🌊"
+      },
+      {
+        term: "PENINSULA",
+        pronunciation: "/pəˈnɪnsjələ/",
+        definition: "A piece of land surrounded by water on three sides",
+        hint: "Almost an island but connected to the mainland",
+        emoji: "🏝️"
+      },
+      {
+        term: "CANYON",
+        pronunciation: "/ˈkænjən/",
+        definition: "A deep valley with steep sides, often carved by a river",
+        hint: "A very deep, narrow valley with high walls",
+        emoji: "🏜️"
+      },
+      {
+        term: "LAGOON",
+        pronunciation: "/ləˈɡuːn/",
+        definition: "A shallow body of salt water separated from the sea by a narrow strip of land",
+        hint: "A shallow sea lake separated from ocean by a barrier",
+        emoji: "💧"
+      },
+      {
+        term: "FJORD",
+        pronunciation: "/fjɔːrd/",
+        definition: "A narrow inlet of the sea between cliffs or steep hills, especially found in Scandinavia",
+        hint: "A Norwegian-style narrow sea inlet between mountains",
+        emoji: "⛰️"
+      },
+      {
+        term: "DUNE",
+        pronunciation: "/duːn/",
+        definition: "A hill or mound of sand formed by wind, especially in deserts",
+        hint: "Sand hill in a desert, shaped by wind",
+        emoji: "🏜️"
+      },
+      {
+        term: "CAVERN",
+        pronunciation: "/ˈkævərn/",
+        definition: "A large cave, especially one formed by natural geological processes",
+        hint: "A huge underground cave",
+        emoji: "🕳️"
+      },
+      {
+        term: "BASALT",
+        pronunciation: "/bəˈsɔːlt/",
+        definition: "A dark volcanic rock formed from cooling lava",
+        hint: "Dark rock that comes from volcanoes",
+        emoji: "🪨"
+      },
+      {
+        term: "TERRACE",
+        pronunciation: "/ˈterəs/",
+        definition: "A raised level area of land cut into hillsides, often used for agriculture",
+        hint: "Step-like levels cut into mountains for farming",
+        emoji: "🌾"
+      }
+    ];
+
+    let currentIndex = 0;
+    let isFlipped = false;
+    let maxHealth = 100;
+    let currentHealth = 100;
+    let score = 0;
+    let correctAnswers = 0;
+    let totalAnswered = 0;
+    let answeredCards = new Set();
+
+    // Initialize SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (newConfig) => {
+          config = { ...defaultConfig, ...newConfig };
+          applyConfig();
+        },
+        mapToCapabilities: (cfg) => ({
+          recolorables: [
+            {
+              get: () => cfg.primary_color || defaultConfig.primary_color,
+              set: (value) => {
+                cfg.primary_color = value;
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => cfg.font_family || defaultConfig.font_family,
+            set: (value) => {
+              cfg.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) =>
+          new Map([
+            ["arena_title", cfg.arena_title || defaultConfig.arena_title],
+            ["tribute_name", cfg.tribute_name || defaultConfig.tribute_name]
+          ])
+      });
+    }
+
+    function applyConfig() {
+      const arenaTitle = document.getElementById("arena-title");
+      const tributeName = document.getElementById("tribute-name");
+
+      if (arenaTitle) arenaTitle.textContent = config.arena_title || defaultConfig.arena_title;
+      if (tributeName)
+        tributeName.textContent = "TRIBUTE: " + (config.tribute_name || defaultConfig.tribute_name);
+
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      document.querySelectorAll(".arena-title").forEach((el) => {
+        el.style.fontFamily = `'${fontFamily}', sans-serif`;
+      });
+    }
+
+    function updateCard() {
+      const card = flashcards[currentIndex];
+      document.getElementById("card-definition").textContent = card.definition;
+      document.getElementById("card-term").textContent = card.term;
+      document.getElementById("card-pronunciation").textContent = card.pronunciation;
+      document.getElementById("card-hint").textContent = card.hint;
+      document.querySelectorAll(".card-front, .card-back").forEach((el) => {
+        el.querySelector("div:first-child").textContent = card.emoji;
+      });
+      document.getElementById("progress-text").textContent = `${currentIndex + 1}/${flashcards.length}`;
+
+      if (isFlipped) {
+        document.getElementById("card-inner").classList.remove("flipped");
+        isFlipped = false;
+        document.getElementById("answer-section").style.opacity = "0";
+      }
+
+      document.getElementById("hint-display").classList.add("hidden");
+
+      const cardElement = document.getElementById("card");
+      cardElement.classList.remove("slide-down");
+      void cardElement.offsetWidth;
+      cardElement.classList.add("slide-down");
+    }
+
+    function flipCard() {
+      const cardInner = document.getElementById("card-inner");
+      isFlipped = !isFlipped;
+
+      if (isFlipped) {
+        cardInner.classList.add("flipped");
+        document.getElementById("answer-section").style.opacity = "1";
+      } else {
+        cardInner.classList.remove("flipped");
+        document.getElementById("answer-section").style.opacity = "0";
+      }
+    }
+
+    function handleAnswer(correct) {
+      if (!answeredCards.has(currentIndex)) {
+        answeredCards.add(currentIndex);
+        totalAnswered++;
+
+        if (correct) {
+          correctAnswers++;
+          score += 10;
+          createExplosion();
+        } else {
+          currentHealth = Math.max(0, currentHealth - 15);
+          document.getElementById("card").classList.add("shake");
+          setTimeout(() => document.getElementById("card").classList.remove("shake"), 600);
+          createBloodSplatter();
+
+          if (currentHealth <= 30) {
+            document.getElementById("danger-warning").classList.remove("hidden");
+          }
+        }
+
+        updateStats();
+      }
+
+      setTimeout(() => {
+        if (currentIndex < flashcards.length - 1) {
+          nextCard();
+        } else if (answeredCards.size === flashcards.length) {
+          showEndGame();
+        }
+      }, 800);
+    }
+
+    function updateStats() {
+      const healthPercent = (currentHealth / maxHealth) * 100;
+      document.getElementById("health-fill").style.width = healthPercent + "%";
+      document.getElementById("health-text").textContent = `${currentHealth}/${maxHealth}`;
+      document.getElementById("score-display").textContent = score;
+    }
+
+    function createExplosion() {
+      const cardRect = document.getElementById("card").getBoundingClientRect();
+      const centerX = cardRect.left + cardRect.width / 2;
+      const centerY = cardRect.top + cardRect.height / 2;
+
+      for (let i = 0; i < 8; i++) {
+        const particle = document.createElement("div");
+        particle.className = "explosion-particle text-2xl";
+        particle.textContent = ["✓", "⭐", "💥", "🎯"][Math.floor(Math.random() * 4)];
+        particle.style.left = centerX + "px";
+        particle.style.top = centerY + "px";
+        document.body.appendChild(particle);
+        setTimeout(() => particle.remove(), 600);
+      }
+    }
+
+    function createBloodSplatter() {
+      const particles = ["💔", "⚔️", "☠️"];
+      for (let i = 0; i < 3; i++) {
+        const particle = document.createElement("div");
+        particle.className = "blood-splatter";
+        particle.textContent = particles[Math.floor(Math.random() * particles.length)];
+        const angle = (Math.random() * Math.PI * 2);
+        const distance = 100 + Math.random() * 100;
+        particle.style.setProperty("--tx", Math.cos(angle) * distance + "px");
+        particle.style.setProperty("--ty", Math.sin(angle) * distance + "px");
+        particle.style.left = Math.random() * window.innerWidth + "px";
+        particle.style.top = Math.random() * window.innerHeight + "px";
+        document.body.appendChild(particle);
+        setTimeout(() => particle.remove(), 800);
+      }
+    }
+
+    function showHint() {
+      const card = flashcards[currentIndex];
+      document.getElementById("hint-text").textContent = card.hint;
+      document.getElementById("hint-display").classList.remove("hidden");
+    }
+
+    function nextCard() {
+      if (currentIndex < flashcards.length - 1) {
+        currentIndex++;
+        updateCard();
+      }
+    }
+
+    function prevCard() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        updateCard();
+      }
+    }
+
+    function showEndGame() {
+      const accuracy = totalAnswered > 0 ? Math.round((correctAnswers / totalAnswered) * 100) : 0;
+      const isVictory = currentHealth > 0 && accuracy >= 60;
+
+      document.getElementById("modal-icon").textContent = isVictory ? "🏆" : "☠️";
+      document.getElementById("modal-title").textContent = isVictory ? "VICTORY" : "DEFEATED";
+      document.getElementById("modal-message").textContent = isVictory
+        ? "You survived the arena and mastered the geographical features!"
+        : "You were eliminated from the arena...";
+
+      document.getElementById("final-score-modal").textContent = score;
+      document.getElementById("accuracy-modal").textContent = accuracy + "%";
+      document.getElementById("mastered-modal").textContent = `${correctAnswers}/${flashcards.length}`;
+
+      if (isVictory) {
+        const modalTitle = document.getElementById("modal-title");
+        modalTitle.classList.add("victory-shine");
+      }
+
+      document.getElementById("game-modal").classList.remove("hidden");
+    }
+
+    function restartGame() {
+      currentIndex = 0;
+      isFlipped = false;
+      currentHealth = maxHealth;
+      score = 0;
+      correctAnswers = 0;
+      totalAnswered = 0;
+      answeredCards.clear();
+
+      document.getElementById("game-modal").classList.add("hidden");
+      document.getElementById("danger-warning").classList.add("hidden");
+      document.getElementById("modal-title").classList.remove("victory-shine");
+
+      updateStats();
+      updateCard();
+    }
+
+    // Initialize
+    updateCard();
+    updateStats();
+    applyConfig();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c7b1e8a36eb4ffb',t:'MTc3MDA1MDMxMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
